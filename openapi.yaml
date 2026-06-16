@@ -1,0 +1,2943 @@
+openapi: 3.0.3
+info:
+  title: OKX OnchainOS API
+  version: 1.0.0
+  description: |
+    OpenAPI v3 specification for OKX OnchainOS Wallet, Trade, and Market REST APIs.
+
+    This file is generated from the local llms.md and llm-full.txt documentation.
+servers:
+  - url: https://web3.okx.com
+    description: OKX Web3 API
+security:
+  - OkAccessKey: []
+    OkAccessSign: []
+    OkAccessPassphrase: []
+    OkAccessTimestamp: []
+tags:
+  - name: Wallet - Balance
+    description: Wallet balance and portfolio value APIs.
+  - name: Wallet - Onchain Gateway
+    description: Gas estimation, simulation, broadcast, and order tracking APIs.
+  - name: Wallet - Transaction History
+    description: Wallet transaction history APIs.
+  - name: Trade - DEX Aggregator
+    description: DEX swap aggregator APIs.
+  - name: Trade - Onchain Gateway
+    description: Trade transaction gateway APIs.
+  - name: Market - Price
+    description: Market token price, trades, and candle APIs.
+  - name: Market - Index Price
+    description: Token index price APIs.
+  - name: Market - Token
+    description: Market token discovery and intelligence APIs.
+  - name: Market - Signal
+    description: Market signal APIs.
+  - name: Market - Leaderboard
+    description: Market leaderboard APIs.
+  - name: Market - MemePump
+    description: MemePump token market APIs.
+  - name: Market - Portfolio
+    description: Portfolio and address-tracker market APIs.
+paths:
+  /api/v6/dex/balance/supported/chain:
+    get:
+      tags:
+        - Wallet - Balance
+      operationId: getBalanceSupportedChains
+      summary: Get supported chains for balance APIs
+      responses:
+        "200":
+          description: Supported chains.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChainListResponse"
+
+  /api/v6/dex/balance/total-value-by-address:
+    get:
+      tags:
+        - Wallet - Balance
+      operationId: getTotalValueByAddress
+      summary: Get total value by address
+      parameters:
+        - $ref: "#/components/parameters/Address"
+        - $ref: "#/components/parameters/ChainsRequired"
+        - name: assetType
+          in: query
+          required: false
+          description: "Balance type: 0 all assets, 1 token balance only, 2 DeFi balance only."
+          schema:
+            type: string
+            enum: ["0", "1", "2"]
+        - name: excludeRiskToken
+          in: query
+          required: false
+          description: Whether to filter risky airdrop and honeypot tokens. Defaults to true.
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Total value in USD.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/TotalValue"
+
+  /api/v6/dex/balance/all-token-balances-by-address:
+    get:
+      tags:
+        - Wallet - Balance
+      operationId: getAllTokenBalancesByAddress
+      summary: Get all token balances by address
+      parameters:
+        - $ref: "#/components/parameters/Address"
+        - $ref: "#/components/parameters/ChainsRequired"
+        - name: excludeRiskToken
+          in: query
+          required: false
+          description: "Risk-token filter: 0 filter out, 1 do not filter out."
+          schema:
+            type: string
+            enum: ["0", "1"]
+      responses:
+        "200":
+          description: Token balances.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenBalancesResponse"
+
+  /api/v6/dex/balance/token-balances-by-address:
+    post:
+      tags:
+        - Wallet - Balance
+      operationId: getSpecificTokenBalancesByAddress
+      summary: Get specific token balances by address
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TokenBalancesRequest"
+      responses:
+        "200":
+          description: Token balances.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenBalancesResponse"
+
+  /api/v6/dex/pre-transaction/supported/chain:
+    get:
+      tags:
+        - Wallet - Onchain Gateway
+        - Trade - Onchain Gateway
+      operationId: getPreTransactionSupportedChains
+      summary: Get supported chains for onchain gateway APIs
+      responses:
+        "200":
+          description: Supported chains.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChainListResponse"
+
+  /api/v6/dex/pre-transaction/gas-price:
+    get:
+      tags:
+        - Wallet - Onchain Gateway
+        - Trade - Onchain Gateway
+      operationId: getGasPrice
+      summary: Get gas price
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexRequired"
+      responses:
+        "200":
+          description: Estimated gas prices.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/GasPrice"
+
+  /api/v6/dex/pre-transaction/gas-limit:
+    post:
+      tags:
+        - Wallet - Onchain Gateway
+        - Trade - Onchain Gateway
+      operationId: getGasLimit
+      summary: Get gas limit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GasLimitRequest"
+      responses:
+        "200":
+          description: Estimated gas limit.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            gasLimit:
+                              type: string
+
+  /api/v6/dex/pre-transaction/simulate:
+    post:
+      tags:
+        - Wallet - Onchain Gateway
+        - Trade - Onchain Gateway
+      operationId: simulateTransaction
+      summary: Simulate transaction
+      description: The source document labels the RequestTag as GET, but examples and the local SDK use POST with a JSON body.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SimulateTransactionRequest"
+      responses:
+        "200":
+          description: Simulation result.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/Simulation"
+
+  /api/v6/dex/pre-transaction/broadcast-transaction:
+    post:
+      tags:
+        - Wallet - Onchain Gateway
+        - Trade - Onchain Gateway
+      operationId: broadcastTransaction
+      summary: Broadcast transaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BroadcastTransactionRequest"
+      responses:
+        "200":
+          description: Broadcast result.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/BroadcastResult"
+
+  /api/v6/dex/post-transaction/orders:
+    get:
+      tags:
+        - Wallet - Onchain Gateway
+        - Trade - Onchain Gateway
+      operationId: getTransactionOrders
+      summary: Get transaction orders
+      parameters:
+        - $ref: "#/components/parameters/Address"
+        - $ref: "#/components/parameters/ChainIndexRequired"
+        - name: txStatus
+          in: query
+          schema:
+            type: string
+          required: false
+          description: Transaction status filter.
+        - name: orderId
+          in: query
+          schema:
+            type: string
+          required: false
+          description: Transaction order ID.
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Transaction order page.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/OrderPage"
+
+  /api/v6/dex/post-transaction/transactions-by-address:
+    get:
+      tags:
+        - Wallet - Transaction History
+      operationId: getTransactionsByAddress
+      summary: Get transaction history by address
+      parameters:
+        - $ref: "#/components/parameters/Address"
+        - name: chains
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Comma-separated chain identifiers.
+        - name: tokenContractAddress
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Token contract address.
+        - name: begin
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Start time in Unix milliseconds.
+        - name: end
+          in: query
+          required: false
+          schema:
+            type: string
+          description: End time in Unix milliseconds.
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Transaction history.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/TransactionHistoryPage"
+
+  /api/v6/dex/post-transaction/transaction-detail-by-txhash:
+    get:
+      tags:
+        - Wallet - Transaction History
+      operationId: getTransactionDetailByTxHash
+      summary: Get transaction detail by txHash
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexRequired"
+        - name: txHash
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Transaction hash.
+        - name: itype
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ["0", "1", "2"]
+          description: Transaction layer type.
+      responses:
+        "200":
+          description: Transaction detail.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/TransactionDetail"
+
+  /api/v6/dex/aggregator/supported/chain:
+    get:
+      tags:
+        - Trade - DEX Aggregator
+      operationId: getDexAggregatorSupportedChains
+      summary: Get DEX aggregator supported chains
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexOptional"
+      responses:
+        "200":
+          description: DEX supported chains.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/DexChain"
+
+  /api/v6/dex/aggregator/all-tokens:
+    get:
+      tags:
+        - Trade - DEX Aggregator
+      operationId: getDexAggregatorTokens
+      summary: Get tokens
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexRequired"
+      responses:
+        "200":
+          description: Token list.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/AggregatorToken"
+
+  /api/v6/dex/aggregator/get-liquidity:
+    get:
+      tags:
+        - Trade - DEX Aggregator
+      operationId: getDexAggregatorLiquiditySources
+      summary: Get liquidity sources
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexRequired"
+      responses:
+        "200":
+          description: Liquidity sources.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/LiquiditySource"
+
+  /api/v6/dex/aggregator/approve-transaction:
+    get:
+      tags:
+        - Trade - DEX Aggregator
+      operationId: getApproveTransaction
+      summary: Get approve transaction data
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexRequired"
+        - name: tokenContractAddress
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Token contract address.
+        - name: approveAmount
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Approval amount in base units.
+      responses:
+        "200":
+          description: Approve transaction data.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/ApproveTransaction"
+
+  /api/v6/dex/aggregator/quote:
+    get:
+      tags:
+        - Trade - DEX Aggregator
+      operationId: getDexQuote
+      summary: Get quote
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexRequired"
+        - name: amount
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Amount in base units.
+        - $ref: "#/components/parameters/FromTokenAddress"
+        - $ref: "#/components/parameters/ToTokenAddress"
+        - name: swapMode
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [exactIn, exactOut]
+          description: Swap mode.
+        - name: dexIds
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Comma-separated DEX IDs to include.
+        - name: directRoute
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: singleRouteOnly
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: singlePoolPerHop
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: priceImpactProtectionPercent
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: feePercent
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Quote result.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/RouterResult"
+
+  /api/v6/dex/aggregator/swap-instruction:
+    get:
+      tags:
+        - Trade - DEX Aggregator
+      operationId: getSolanaSwapInstructions
+      summary: Get Solana swap instructions
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexRequired"
+        - name: amount
+          in: query
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/FromTokenAddress"
+        - $ref: "#/components/parameters/ToTokenAddress"
+        - $ref: "#/components/parameters/UserWalletAddress"
+        - $ref: "#/components/parameters/SlippagePercent"
+        - name: autoSlippage
+          in: query
+          schema:
+            type: boolean
+          required: false
+        - name: maxAutoSlippagePercent
+          in: query
+          schema:
+            type: string
+          required: false
+        - name: swapReceiverAddress
+          in: query
+          schema:
+            type: string
+          required: false
+        - name: feePercent
+          in: query
+          schema:
+            type: string
+          required: false
+        - name: fromTokenReferrerWalletAddress
+          in: query
+          schema:
+            type: string
+          required: false
+        - name: toTokenReferrerWalletAddress
+          in: query
+          schema:
+            type: string
+          required: false
+        - name: positiveSlippagePercent
+          in: query
+          schema:
+            type: string
+          required: false
+        - name: positiveSlippageFeeAddress
+          in: query
+          schema:
+            type: string
+          required: false
+        - name: dexIds
+          in: query
+          schema:
+            type: string
+          required: false
+        - name: excludeDexIds
+          in: query
+          schema:
+            type: string
+          required: false
+        - name: disableRFQ
+          in: query
+          schema:
+            type: boolean
+          required: false
+        - name: directRoute
+          in: query
+          schema:
+            type: boolean
+          required: false
+        - name: singleRouteOnly
+          in: query
+          schema:
+            type: boolean
+          required: false
+        - name: singlePoolPerHop
+          in: query
+          schema:
+            type: boolean
+          required: false
+        - name: priceImpactProtectionPercent
+          in: query
+          schema:
+            type: string
+          required: false
+        - name: useTokenLedger
+          in: query
+          schema:
+            type: boolean
+          required: false
+        - name: computeUnitPrice
+          in: query
+          schema:
+            type: string
+          required: false
+        - name: computeUnitLimit
+          in: query
+          schema:
+            type: string
+          required: false
+      responses:
+        "200":
+          description: Solana swap instructions.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/SolanaSwapInstructions"
+
+  /api/v6/dex/aggregator/swap:
+    get:
+      tags:
+        - Trade - DEX Aggregator
+      operationId: getDexSwapTransaction
+      summary: Swap
+      parameters:
+        - name: chainIndex
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: amount
+          in: query
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/FromTokenAddress"
+        - $ref: "#/components/parameters/ToTokenAddress"
+        - $ref: "#/components/parameters/SlippagePercent"
+        - $ref: "#/components/parameters/UserWalletAddress"
+        - name: swapMode
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [exactIn, exactOut]
+        - name: approveTransaction
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: approveAmount
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: swapReceiverAddress
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: feePercent
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: fromTokenReferrerWalletAddress
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: toTokenReferrerWalletAddress
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: positiveSlippagePercent
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: positiveSlippageFeeAddress
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: gasLimit
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: gasLevel
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: computeUnitPrice
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: computeUnitLimit
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: tips
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: dexIds
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: excludeDexIds
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: disableRFQ
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: directRoute
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: singleRouteOnly
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: singlePoolPerHop
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: priceImpactProtectionPercent
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: callDataMemo
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: autoSlippage
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: maxAutoSlippagePercent
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Swap transaction data.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/SwapResult"
+
+  /api/v6/dex/aggregator/history:
+    get:
+      tags:
+        - Trade - DEX Aggregator
+      operationId: getDexTransactionStatus
+      summary: Get transaction status
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexRequired"
+        - name: txHash
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: isFromMyProject
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Swap transaction status.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/SwapTransactionStatus"
+
+  /api/v6/dex/market/supported/chain:
+    get:
+      tags:
+        - Market - Price
+      operationId: getMarketSupportedChains
+      summary: Get supported chains for Market Price API
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexOptional"
+      responses:
+        "200":
+          description: Market supported chains.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/MarketChain"
+
+  /api/v6/dex/market/price:
+    post:
+      tags:
+        - Market - Price
+      operationId: getMarketPrice
+      summary: Get token price
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              maxItems: 100
+              items:
+                $ref: "#/components/schemas/TokenAddressQuery"
+      responses:
+        "200":
+          description: Token prices.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/MarketPrice"
+
+  /api/v6/dex/market/trades:
+    get:
+      tags:
+        - Market - Price
+        - Market - Token
+      operationId: getMarketTrades
+      summary: Get token trades
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexRequired"
+        - $ref: "#/components/parameters/TokenContractAddressRequired"
+        - name: after
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Return records earlier than this trade ID.
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Number of results. Maximum 500, default 100.
+        - name: tagFilter
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Filter trades by wallet or token tag.
+        - name: walletAddressFilter
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Comma-separated wallet addresses, maximum 10.
+      responses:
+        "200":
+          description: Recent token trades.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/MarketTrade"
+
+  /api/v6/dex/market/candles:
+    get:
+      tags:
+        - Market - Price
+      operationId: getMarketCandles
+      summary: Get candlesticks
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexRequired"
+        - $ref: "#/components/parameters/TokenContractAddressRequired"
+        - $ref: "#/components/parameters/After"
+        - $ref: "#/components/parameters/Before"
+        - $ref: "#/components/parameters/Bar"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Candlestick data. Each item is [ts, o, h, l, c, vol, volUsd, confirm].
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CandleResponse"
+
+  /api/v6/dex/market/historical-candles:
+    get:
+      tags:
+        - Market - Price
+      operationId: getMarketHistoricalCandles
+      summary: Get historical candlesticks
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexRequired"
+        - $ref: "#/components/parameters/TokenContractAddressRequired"
+        - $ref: "#/components/parameters/After"
+        - $ref: "#/components/parameters/Before"
+        - $ref: "#/components/parameters/Bar"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Historical candlestick data. Each item is [ts, o, h, l, c, vol, volUsd, confirm].
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CandleResponse"
+
+  /api/v6/dex/index/current-price:
+    post:
+      tags:
+        - Market - Index Price
+      operationId: getTokenIndexPrice
+      summary: Get token index price
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              maxItems: 100
+              items:
+                $ref: "#/components/schemas/TokenAddressQuery"
+      responses:
+        "200":
+          description: Index token prices.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/MarketPrice"
+
+  /api/v6/dex/index/historical-price:
+    get:
+      tags:
+        - Market - Index Price
+      operationId: getHistoricalIndexPrice
+      summary: Get historical index price
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexRequired"
+        - name: tokenContractAddress
+          in: query
+          required: false
+          schema:
+            type: string
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - name: begin
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Start time in Unix milliseconds.
+        - name: end
+          in: query
+          required: false
+          schema:
+            type: string
+          description: End time in Unix milliseconds.
+        - name: period
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [1m, 5m, 30m, 1h, 1d]
+          description: Time interval.
+      responses:
+        "200":
+          description: Historical index prices.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/HistoricalPricePage"
+
+  /api/v6/dex/market/token/search:
+    get:
+      tags:
+        - Market - Token
+      operationId: searchMarketTokens
+      summary: Token search
+      parameters:
+        - name: chains
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Comma-separated chain identifiers.
+        - name: search
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Token keyword, address, or symbol.
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Matching tokens.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketTokenListResponse"
+
+  /api/v6/dex/market/token/basic-info:
+    post:
+      tags:
+        - Market - Token
+      operationId: getMarketTokenBasicInfo
+      summary: Get token basic information
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              maxItems: 100
+              items:
+                $ref: "#/components/schemas/TokenAddressQuery"
+      responses:
+        "200":
+          description: Token basic information.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketTokenListResponse"
+
+  /api/v6/dex/market/token/top-liquidity:
+    get:
+      tags:
+        - Market - Token
+      operationId: getTokenTopLiquidity
+      summary: Get token liquidity pool information
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexRequired"
+        - $ref: "#/components/parameters/TokenContractAddressRequired"
+      responses:
+        "200":
+          description: Token liquidity pools.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/TokenLiquidityPool"
+
+  /api/v6/dex/market/price-info:
+    post:
+      tags:
+        - Market - Token
+      operationId: getMarketTokenPriceInfo
+      summary: Get token trading information
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              maxItems: 100
+              items:
+                $ref: "#/components/schemas/TokenAddressQuery"
+      responses:
+        "200":
+          description: Token trading information.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/TokenPriceInfo"
+
+  /api/v6/dex/market/token/advanced-info:
+    get:
+      tags:
+        - Market - Token
+      operationId: getMarketTokenAdvancedInfo
+      summary: Get token advanced information
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexRequired"
+        - $ref: "#/components/parameters/TokenContractAddressRequired"
+      responses:
+        "200":
+          description: Token advanced information.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIResponse"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/TokenAdvancedInfo"
+
+  /api/v6/dex/market/token/hot-token:
+    get:
+      tags:
+        - Market - Token
+      operationId: getHotTokens
+      summary: Hot tokens
+      parameters:
+        - name: rankingType
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: ["4", "5"]
+          description: "4: Trending, 5: X-mentioned."
+        - $ref: "#/components/parameters/ChainIndexOptional"
+        - name: rankBy
+          in: query
+          schema:
+            type: string
+          required: false
+        - name: rankingTimeFrame
+          in: query
+          schema:
+            type: string
+            enum: ["1", "2", "3", "4"]
+          required: false
+        - name: riskFilter
+          in: query
+          schema:
+            type: boolean
+          required: false
+        - name: stableTokenFilter
+          in: query
+          schema:
+            type: boolean
+          required: false
+        - name: protocolId
+          in: query
+          schema:
+            type: string
+          required: false
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Hot token list.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketTokenListResponse"
+
+  /api/v6/dex/market/token/holder:
+    get:
+      tags:
+        - Market - Token
+      operationId: getTokenHolders
+      summary: Get token holder information
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexRequired"
+        - $ref: "#/components/parameters/TokenContractAddressRequired"
+        - name: tagFilter
+          in: query
+          required: false
+          schema:
+            type: string
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Token holder information.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/TokenHolder"
+
+  /api/v6/dex/market/token/toplist:
+    get:
+      tags:
+        - Market - Token
+      operationId: getTokenTopList
+      summary: Token ranking list
+      parameters:
+        - name: chains
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Comma-separated chain identifiers.
+        - name: sortBy
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: ["2", "5", "6"]
+          description: "2: price change, 5: trading volume, 6: market cap."
+        - name: timeFrame
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: ["1", "2", "3", "4"]
+          description: "1: 5m, 2: 1h, 3: 4h, 4: 24h."
+      responses:
+        "200":
+          description: Ranked tokens.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketTokenListResponse"
+
+  /api/v6/dex/market/token/cluster/supported/chain:
+    get:
+      tags:
+        - Market - Token
+      operationId: getTokenClusterSupportedChains
+      summary: Get cluster supported chains
+      responses:
+        "200":
+          description: Cluster supported chains.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/APIResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            chainIndex:
+                              type: string
+                            chainName:
+                              type: string
+                            chainLogo:
+                              type: string
+
+  /api/v6/dex/market/token/cluster/overview:
+    get:
+      tags:
+        - Market - Token
+      operationId: getTokenClusterOverview
+      summary: Get token holding cluster overview
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexRequired"
+        - $ref: "#/components/parameters/TokenContractAddressRequired"
+      responses:
+        "200":
+          description: Token cluster overview.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericObjectResponse"
+
+  /api/v6/dex/market/token/cluster/list:
+    get:
+      tags:
+        - Market - Token
+      operationId: getTokenClusterList
+      summary: Get token cluster list
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexRequired"
+        - $ref: "#/components/parameters/TokenContractAddressRequired"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Token cluster list.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericArrayResponse"
+
+  /api/v6/dex/market/token/cluster/top-holders:
+    get:
+      tags:
+        - Market - Token
+      operationId: getTokenClusterTopHolders
+      summary: Get token top holders cluster overview
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexRequired"
+        - $ref: "#/components/parameters/TokenContractAddressRequired"
+      responses:
+        "200":
+          description: Top holders cluster overview.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericObjectResponse"
+
+  /api/v6/dex/market/token/top-trader:
+    get:
+      tags:
+        - Market - Token
+      operationId: getTokenTopTrader
+      summary: Get token profit address information
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexRequired"
+        - $ref: "#/components/parameters/TokenContractAddressRequired"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Token top trader list.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericArrayResponse"
+
+  /api/v6/dex/market/signal/supported/chain:
+    get:
+      tags:
+        - Market - Signal
+      operationId: getSignalSupportedChains
+      summary: Get signal supported chains
+      responses:
+        "200":
+          description: Signal supported chains.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericArrayResponse"
+
+  /api/v6/dex/market/signal/list:
+    post:
+      tags:
+        - Market - Signal
+      operationId: getLatestSignalList
+      summary: Get latest signal list
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Latest signal list.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericArrayResponse"
+
+  /api/v6/dex/market/leaderboard/supported/chain:
+    get:
+      tags:
+        - Market - Leaderboard
+      operationId: getLeaderboardSupportedChains
+      summary: Get leaderboard supported chains
+      responses:
+        "200":
+          description: Leaderboard supported chains.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericArrayResponse"
+
+  /api/v6/dex/market/leaderboard/list:
+    get:
+      tags:
+        - Market - Leaderboard
+      operationId: getSmartMoneyLeaderboardList
+      summary: Get smart money leaderboard list
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexOptional"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Smart money leaderboard list.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericArrayResponse"
+
+  /api/v6/dex/market/memepump/supported/chainsProtocol:
+    get:
+      tags:
+        - Market - MemePump
+      operationId: getMemePumpSupportedChainsAndProtocols
+      summary: Get supported MemePump chains and protocols
+      responses:
+        "200":
+          description: Supported chains and protocols.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericArrayResponse"
+
+  /api/v6/dex/market/memepump/tokenList:
+    get:
+      tags:
+        - Market - MemePump
+      operationId: getMemePumpTokenList
+      summary: Get MemePump token list
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexOptional"
+        - name: protocolId
+          in: query
+          schema:
+            type: string
+          required: false
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: MemePump token list.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketTokenListResponse"
+
+  /api/v6/dex/market/memepump/tokenDetails:
+    get:
+      tags:
+        - Market - MemePump
+      operationId: getMemePumpTokenDetails
+      summary: Get MemePump token details
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexRequired"
+        - $ref: "#/components/parameters/TokenContractAddressRequired"
+      responses:
+        "200":
+          description: MemePump token details.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericObjectResponse"
+
+  /api/v6/dex/market/memepump/tokenDevInfo:
+    get:
+      tags:
+        - Market - MemePump
+      operationId: getMemePumpTokenDeveloperInfo
+      summary: Get MemePump token developer info
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexRequired"
+        - $ref: "#/components/parameters/TokenContractAddressRequired"
+      responses:
+        "200":
+          description: MemePump token developer info.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericObjectResponse"
+
+  /api/v6/dex/market/memepump/similarToken:
+    get:
+      tags:
+        - Market - MemePump
+      operationId: getMemePumpSimilarTokens
+      summary: Get similar MemePump tokens
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexRequired"
+        - $ref: "#/components/parameters/TokenContractAddressRequired"
+      responses:
+        "200":
+          description: Similar tokens.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericArrayResponse"
+
+  /api/v6/dex/market/memepump/tokenBundleInfo:
+    get:
+      tags:
+        - Market - MemePump
+      operationId: getMemePumpTokenBundleDetails
+      summary: Get MemePump token bundle details
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexRequired"
+        - $ref: "#/components/parameters/TokenContractAddressRequired"
+      responses:
+        "200":
+          description: Token bundle details.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericObjectResponse"
+
+  /api/v6/dex/market/memepump/apedWallet:
+    get:
+      tags:
+        - Market - MemePump
+      operationId: getMemePumpApedWalletDetails
+      summary: Get MemePump aped wallet details
+      parameters:
+        - $ref: "#/components/parameters/ChainIndexRequired"
+        - $ref: "#/components/parameters/TokenContractAddressRequired"
+      responses:
+        "200":
+          description: Aped wallet details.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericArrayResponse"
+
+  /api/v6/dex/market/portfolio/supported/chain:
+    get:
+      tags:
+        - Market - Portfolio
+      operationId: getMarketPortfolioSupportedChains
+      summary: Get portfolio supported chains
+      responses:
+        "200":
+          description: Portfolio supported chains.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericArrayResponse"
+
+  /api/v6/dex/market/portfolio/overview:
+    get:
+      tags:
+        - Market - Portfolio
+      operationId: getMarketPortfolioOverview
+      summary: Get portfolio overview
+      parameters:
+        - $ref: "#/components/parameters/Address"
+        - name: chains
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Portfolio overview.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericObjectResponse"
+
+  /api/v6/dex/market/portfolio/recent-pnl:
+    get:
+      tags:
+        - Market - Portfolio
+      operationId: getMarketPortfolioRecentPnl
+      summary: Get recent portfolio PnL
+      parameters:
+        - $ref: "#/components/parameters/Address"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Recent portfolio PnL.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericArrayResponse"
+
+  /api/v6/dex/market/portfolio/token/latest-pnl:
+    get:
+      tags:
+        - Market - Portfolio
+      operationId: getMarketPortfolioTokenLatestPnl
+      summary: Get latest token PnL
+      parameters:
+        - $ref: "#/components/parameters/Address"
+        - $ref: "#/components/parameters/ChainIndexOptional"
+        - name: tokenContractAddress
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Latest token PnL.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericObjectResponse"
+
+  /api/v6/dex/market/portfolio/dex-history:
+    get:
+      tags:
+        - Market - Portfolio
+      operationId: getMarketPortfolioDexHistory
+      summary: Get portfolio DEX history
+      parameters:
+        - $ref: "#/components/parameters/Address"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Portfolio DEX history.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericArrayResponse"
+
+  /api/v6/dex/market/address-tracker/trades:
+    get:
+      tags:
+        - Market - Portfolio
+      operationId: getAddressTrackerTrades
+      summary: Get address tracker trades
+      parameters:
+        - $ref: "#/components/parameters/Address"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Address tracker trades.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericArrayResponse"
+
+components:
+  securitySchemes:
+    OkAccessKey:
+      type: apiKey
+      in: header
+      name: OK-ACCESS-KEY
+      description: API key from the OKX Web3 developer portal.
+    OkAccessSign:
+      type: apiKey
+      in: header
+      name: OK-ACCESS-SIGN
+      description: Base64-encoded HMAC SHA256 signature.
+    OkAccessPassphrase:
+      type: apiKey
+      in: header
+      name: OK-ACCESS-PASSPHRASE
+      description: API key passphrase.
+    OkAccessTimestamp:
+      type: apiKey
+      in: header
+      name: OK-ACCESS-TIMESTAMP
+      description: UTC request timestamp in ISO format.
+
+  parameters:
+    Address:
+      name: address
+      in: query
+      required: true
+      schema:
+        type: string
+      description: Wallet address.
+    ChainIndexRequired:
+      name: chainIndex
+      in: query
+      required: true
+      schema:
+        type: string
+      description: Chain unique identifier.
+    ChainIndexOptional:
+      name: chainIndex
+      in: query
+      required: false
+      schema:
+        type: string
+      description: Chain unique identifier.
+    ChainsRequired:
+      name: chains
+      in: query
+      required: true
+      schema:
+        type: string
+      description: Comma-separated chain identifiers.
+    TokenContractAddressRequired:
+      name: tokenContractAddress
+      in: query
+      required: true
+      schema:
+        type: string
+      description: Token contract address.
+    FromTokenAddress:
+      name: fromTokenAddress
+      in: query
+      required: true
+      schema:
+        type: string
+      description: Contract address of the token to sell.
+    ToTokenAddress:
+      name: toTokenAddress
+      in: query
+      required: true
+      schema:
+        type: string
+      description: Contract address of the token to buy.
+    UserWalletAddress:
+      name: userWalletAddress
+      in: query
+      required: true
+      schema:
+        type: string
+      description: User wallet address.
+    SlippagePercent:
+      name: slippagePercent
+      in: query
+      required: true
+      schema:
+        type: string
+      description: Slippage percentage.
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+      description: Pagination cursor.
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: string
+      description: Number of records to return.
+    After:
+      name: after
+      in: query
+      required: false
+      schema:
+        type: string
+      description: Return records earlier than this timestamp or ID.
+    Before:
+      name: before
+      in: query
+      required: false
+      schema:
+        type: string
+      description: Return records newer than this timestamp.
+    Bar:
+      name: bar
+      in: query
+      required: false
+      schema:
+        type: string
+      description: Candlestick bar size. Examples include 1s, 1m, 3m, 5m, 15m, 30m, 1H, 2H, 4H, 6H, 12H, 1D, 1W, 1M, 3M, and UTC variants.
+
+  schemas:
+    APIResponse:
+      type: object
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: string
+          description: OKX response code. "0" means success.
+        msg:
+          type: string
+          description: Response message.
+        data:
+          description: Response payload.
+
+    GenericObjectResponse:
+      allOf:
+        - $ref: "#/components/schemas/APIResponse"
+        - type: object
+          properties:
+            data:
+              type: object
+              additionalProperties: true
+
+    GenericArrayResponse:
+      allOf:
+        - $ref: "#/components/schemas/APIResponse"
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                type: object
+                additionalProperties: true
+
+    ChainListResponse:
+      allOf:
+        - $ref: "#/components/schemas/APIResponse"
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: "#/components/schemas/Chain"
+
+    Chain:
+      type: object
+      properties:
+        name:
+          type: string
+        logoUrl:
+          type: string
+        shortName:
+          type: string
+        chainIndex:
+          type: string
+
+    DexChain:
+      type: object
+      properties:
+        chainIndex:
+          type: string
+        chainName:
+          type: string
+        dexTokenApproveAddress:
+          type: string
+
+    MarketChain:
+      type: object
+      properties:
+        chainIndex:
+          type: string
+        chainName:
+          type: string
+        chainLogoUrl:
+          type: string
+        chainSymbol:
+          type: string
+
+    TotalValue:
+      type: object
+      properties:
+        totalValue:
+          type: string
+          description: Total asset value in USD.
+
+    TokenBalancesRequest:
+      type: object
+      required:
+        - address
+        - tokenContractAddresses
+      properties:
+        address:
+          type: string
+        tokenContractAddresses:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/TokenContractAddress"
+        excludeRiskToken:
+          type: string
+          enum: ["0", "1"]
+
+    TokenContractAddress:
+      type: object
+      required:
+        - chainIndex
+        - tokenContractAddress
+      properties:
+        chainIndex:
+          type: string
+        tokenContractAddress:
+          type: string
+
+    TokenBalancesResponse:
+      allOf:
+        - $ref: "#/components/schemas/APIResponse"
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: "#/components/schemas/TokenBalances"
+
+    TokenBalances:
+      type: object
+      properties:
+        tokenAssets:
+          type: array
+          items:
+            $ref: "#/components/schemas/TokenAsset"
+
+    TokenAsset:
+      type: object
+      properties:
+        chainIndex:
+          type: string
+        tokenContractAddress:
+          type: string
+        address:
+          type: string
+        symbol:
+          type: string
+        balance:
+          type: string
+        rawBalance:
+          type: string
+        tokenPrice:
+          type: string
+        isRiskToken:
+          type: boolean
+
+    GasPrice:
+      type: object
+      properties:
+        normal:
+          type: string
+        min:
+          type: string
+        max:
+          type: string
+        supportEip1559:
+          type: boolean
+        eip1559Protocol:
+          $ref: "#/components/schemas/Eip1559Protocol"
+        eip1599Protocol:
+          $ref: "#/components/schemas/Eip1559Protocol"
+        priorityFee:
+          $ref: "#/components/schemas/PriorityFee"
+
+    Eip1559Protocol:
+      type: object
+      properties:
+        suggestBaseFee:
+          type: string
+        baseFee:
+          type: string
+        proposePriorityFee:
+          type: string
+        safePriorityFee:
+          type: string
+        fastPriorityFee:
+          type: string
+
+    PriorityFee:
+      type: object
+      properties:
+        proposePriorityFee:
+          type: string
+        safePriorityFee:
+          type: string
+        fastPriorityFee:
+          type: string
+        extremePriorityFee:
+          type: string
+
+    GasLimitRequest:
+      type: object
+      required:
+        - chainIndex
+        - fromAddress
+        - toAddress
+      properties:
+        chainIndex:
+          type: string
+        fromAddress:
+          type: string
+        toAddress:
+          type: string
+        txAmount:
+          type: string
+          default: "0"
+        extJson:
+          type: object
+          additionalProperties: true
+          properties:
+            inputData:
+              type: string
+
+    SimulateTransactionRequest:
+      type: object
+      required:
+        - fromAddress
+        - toAddress
+        - chainIndex
+        - extJson
+      properties:
+        fromAddress:
+          type: string
+        toAddress:
+          type: string
+        chainIndex:
+          type: string
+        txAmount:
+          type: string
+          default: "0"
+        extJson:
+          type: object
+          required:
+            - inputData
+          additionalProperties: true
+          properties:
+            inputData:
+              type: string
+        priorityFee:
+          type: string
+        gasPrice:
+          type: string
+
+    Simulation:
+      type: object
+      properties:
+        intention:
+          type: string
+        assetChange:
+          type: array
+          items:
+            type: object
+            properties:
+              assetType:
+                type: string
+              name:
+                type: string
+              symbol:
+                type: string
+              decimals:
+                type: number
+              address:
+                type: string
+              imageUrl:
+                type: string
+              rawValue:
+                type: string
+        gasUsed:
+          type: string
+        failReason:
+          type: string
+        risks:
+          type: array
+          items:
+            type: object
+            properties:
+              address:
+                type: string
+              addressType:
+                type: string
+
+    BroadcastTransactionRequest:
+      type: object
+      required:
+        - signedTx
+        - chainIndex
+        - address
+      properties:
+        signedTx:
+          type: string
+        chainIndex:
+          type: string
+        address:
+          type: string
+        extraData:
+          type: string
+          description: JSON string for extra broadcast options.
+
+    BroadcastResult:
+      type: object
+      properties:
+        orderId:
+          type: string
+        txHash:
+          type: string
+
+    OrderPage:
+      type: object
+      properties:
+        cursor:
+          type: string
+        orders:
+          type: array
+          items:
+            type: object
+            properties:
+              chainIndex:
+                type: string
+              address:
+                type: string
+              orderId:
+                type: string
+              txStatus:
+                type: string
+              failReason:
+                type: string
+              txHash:
+                type: string
+
+    TransactionHistoryPage:
+      type: object
+      properties:
+        cursor:
+          type: string
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/TransactionSummary"
+        transactionList:
+          type: array
+          items:
+            $ref: "#/components/schemas/TransactionSummary"
+
+    TransactionSummary:
+      type: object
+      properties:
+        chainIndex:
+          type: string
+        txHash:
+          type: string
+        itype:
+          type: string
+        methodId:
+          type: string
+        nonce:
+          type: string
+        txTime:
+          type: string
+        from:
+          type: array
+          items:
+            $ref: "#/components/schemas/TransactionAddressAmount"
+        to:
+          type: array
+          items:
+            $ref: "#/components/schemas/TransactionAddressAmount"
+        tokenContractAddress:
+          type: string
+        amount:
+          type: string
+        symbol:
+          type: string
+        txFee:
+          type: string
+        txStatus:
+          type: string
+          enum: [success, fail, pending]
+        hitBlacklist:
+          type: boolean
+
+    TransactionAddressAmount:
+      type: object
+      properties:
+        address:
+          type: string
+        amount:
+          type: string
+
+    TransactionDetail:
+      type: object
+      properties:
+        chainIndex:
+          type: string
+        height:
+          type: string
+        txTime:
+          type: string
+        txhash:
+          type: string
+        txStatus:
+          type: string
+        gasLimit:
+          type: string
+        gasUsed:
+          type: string
+        gasPrice:
+          type: string
+        txFee:
+          type: string
+        nonce:
+          type: string
+        amount:
+          type: string
+        symbol:
+          type: string
+        methodId:
+          type: string
+        fromDetails:
+          type: array
+          items:
+            $ref: "#/components/schemas/TransactionInputDetail"
+        toDetails:
+          type: array
+          items:
+            $ref: "#/components/schemas/TransactionOutputDetail"
+        internalTransactionDetails:
+          type: array
+          items:
+            $ref: "#/components/schemas/InternalTransactionDetail"
+        tokenTransferDetails:
+          type: array
+          items:
+            $ref: "#/components/schemas/TokenTransferDetail"
+        l1OriginHash:
+          type: string
+
+    TransactionInputDetail:
+      type: object
+      properties:
+        address:
+          type: string
+        vinIndex:
+          type: string
+        preVoutIndex:
+          type: string
+        txhash:
+          type: string
+        txHash:
+          type: string
+        isContract:
+          type: boolean
+        amount:
+          type: string
+
+    TransactionOutputDetail:
+      type: object
+      properties:
+        address:
+          type: string
+        voutIndex:
+          type: string
+        isContract:
+          type: boolean
+        amount:
+          type: string
+
+    InternalTransactionDetail:
+      type: object
+      properties:
+        from:
+          type: string
+        to:
+          type: string
+        isFromContract:
+          type: boolean
+        isToContract:
+          type: boolean
+        amount:
+          type: string
+        txStatus:
+          type: string
+
+    TokenTransferDetail:
+      type: object
+      properties:
+        from:
+          type: string
+        to:
+          type: string
+        isFromContract:
+          type: boolean
+        isToContract:
+          type: boolean
+        tokenContractAddress:
+          type: string
+        symbol:
+          type: string
+        amount:
+          type: string
+
+    AggregatorToken:
+      type: object
+      properties:
+        decimals:
+          type: string
+        tokenContractAddress:
+          type: string
+        tokenLogoUrl:
+          type: string
+        tokenName:
+          type: string
+        tokenSymbol:
+          type: string
+
+    LiquiditySource:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        logo:
+          type: string
+
+    ApproveTransaction:
+      type: object
+      properties:
+        data:
+          type: string
+        dexContractAddress:
+          type: string
+        gasLimit:
+          type: string
+        gasPrice:
+          type: string
+
+    RouterResult:
+      type: object
+      properties:
+        chainIndex:
+          type: string
+        contextSlot:
+          type: number
+        swapMode:
+          type: string
+        dexRouterList:
+          type: array
+          items:
+            $ref: "#/components/schemas/DexRouter"
+        fromTokenAmount:
+          type: string
+        toTokenAmount:
+          type: string
+        tradeFee:
+          type: string
+        estimateGasFee:
+          type: string
+        router:
+          type: string
+        fromToken:
+          $ref: "#/components/schemas/DexToken"
+        toToken:
+          $ref: "#/components/schemas/DexToken"
+        priceImpactPercent:
+          type: string
+        priceImpactPercentage:
+          type: string
+
+    DexRouter:
+      type: object
+      properties:
+        router:
+          type: string
+        routerPercent:
+          type: string
+        dexProtocol:
+          oneOf:
+            - $ref: "#/components/schemas/DexProtocol"
+            - type: array
+              items:
+                $ref: "#/components/schemas/DexProtocol"
+        subRouterList:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        fromTokenIndex:
+          type: string
+        fromToken:
+          $ref: "#/components/schemas/DexToken"
+        toTokenIndex:
+          type: string
+        toToken:
+          $ref: "#/components/schemas/DexToken"
+        dexName:
+          type: string
+        dexLogo:
+          type: string
+        tradeFee:
+          type: string
+        amountOut:
+          type: string
+
+    DexProtocol:
+      type: object
+      properties:
+        dexName:
+          type: string
+        percent:
+          type: string
+
+    DexToken:
+      type: object
+      properties:
+        tokenContractAddress:
+          type: string
+        tokenSymbol:
+          type: string
+        tokenUnitPrice:
+          type: string
+        decimal:
+          type: string
+        isHoneyPot:
+          type: boolean
+        taxRate:
+          type: string
+
+    SwapResult:
+      type: object
+      properties:
+        routerResult:
+          $ref: "#/components/schemas/RouterResult"
+        tx:
+          $ref: "#/components/schemas/SwapTransaction"
+
+    SwapTransaction:
+      type: object
+      properties:
+        data:
+          type: string
+        from:
+          type: string
+        to:
+          type: string
+        gas:
+          type: string
+        gasPrice:
+          type: string
+        maxPriorityFeePerGas:
+          type: string
+        value:
+          type: string
+        maxSpendAmount:
+          type: string
+        minReceiveAmount:
+          type: string
+        slippagePercent:
+          type: string
+        slippage:
+          type: string
+        signatureData:
+          type: array
+          items:
+            oneOf:
+              - type: string
+              - type: object
+                additionalProperties: true
+
+    SolanaSwapInstructions:
+      type: object
+      properties:
+        addressLookupTableAccount:
+          type: array
+          items:
+            type: string
+        createTokenAccountList:
+          type: array
+          items:
+            type: string
+        instructionLists:
+          type: array
+          items:
+            $ref: "#/components/schemas/SolanaInstruction"
+        routerResult:
+          $ref: "#/components/schemas/RouterResult"
+        tx:
+          $ref: "#/components/schemas/SwapTransaction"
+        wsolRentFee:
+          type: number
+
+    SolanaInstruction:
+      type: object
+      properties:
+        data:
+          type: string
+        accounts:
+          type: array
+          items:
+            type: object
+            properties:
+              isSigner:
+                type: boolean
+              isWritable:
+                type: boolean
+              pubkey:
+                type: string
+        programId:
+          type: string
+
+    SwapTransactionStatus:
+      type: object
+      properties:
+        chainIndex:
+          type: string
+        txHash:
+          type: string
+        height:
+          type: string
+        txTime:
+          type: string
+        status:
+          type: string
+          enum: [pending, success, fail]
+        txType:
+          type: string
+        fromAddress:
+          type: string
+        dexRouter:
+          type: string
+        toAddress:
+          type: string
+        fromTokenDetails:
+          oneOf:
+            - $ref: "#/components/schemas/SwapTokenDetail"
+            - type: array
+              items:
+                $ref: "#/components/schemas/SwapTokenDetail"
+        toTokenDetails:
+          oneOf:
+            - $ref: "#/components/schemas/SwapTokenDetail"
+            - type: array
+              items:
+                $ref: "#/components/schemas/SwapTokenDetail"
+        referalAmount:
+          type: string
+        errorMsg:
+          type: string
+        gasLimit:
+          type: string
+        gasUsed:
+          type: string
+        gasPrice:
+          type: string
+        txFee:
+          type: string
+
+    SwapTokenDetail:
+      type: object
+      properties:
+        symbol:
+          type: string
+        amount:
+          type: string
+        tokenAddress:
+          type: string
+
+    TokenAddressQuery:
+      type: object
+      required:
+        - chainIndex
+        - tokenContractAddress
+      properties:
+        chainIndex:
+          type: string
+        tokenContractAddress:
+          type: string
+
+    MarketPrice:
+      type: object
+      properties:
+        chainIndex:
+          type: string
+        tokenContractAddress:
+          type: string
+        time:
+          type: string
+        price:
+          type: string
+
+    HistoricalPricePage:
+      type: object
+      properties:
+        cursor:
+          type: string
+        prices:
+          type: array
+          items:
+            type: object
+            properties:
+              time:
+                type: string
+              price:
+                type: string
+
+    CandleResponse:
+      allOf:
+        - $ref: "#/components/schemas/APIResponse"
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                type: array
+                minItems: 8
+                maxItems: 8
+                items:
+                  type: string
+
+    MarketTrade:
+      type: object
+      properties:
+        id:
+          type: string
+        chainIndex:
+          type: string
+        tokenContractAddress:
+          type: string
+        txHashUrl:
+          type: string
+        userAddress:
+          type: string
+        dexName:
+          type: string
+        poolLogoUrl:
+          type: string
+        type:
+          type: string
+          enum: [buy, sell]
+        changedTokenInfo:
+          type: array
+          items:
+            type: object
+            properties:
+              amount:
+                type: string
+              tokenSymbol:
+                type: string
+              tokenContractAddress:
+                type: string
+        price:
+          type: string
+        volume:
+          type: string
+        time:
+          type: string
+        isFiltered:
+          type: string
+
+    MarketTokenListResponse:
+      allOf:
+        - $ref: "#/components/schemas/APIResponse"
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: "#/components/schemas/MarketToken"
+
+    MarketToken:
+      type: object
+      additionalProperties: true
+      properties:
+        chainIndex:
+          type: string
+        cursor:
+          type: string
+        tokenName:
+          type: string
+        tokenSymbol:
+          type: string
+        tokenLogoUrl:
+          type: string
+        tokenContractAddress:
+          type: string
+        decimal:
+          type: string
+        explorerUrl:
+          type: string
+        change:
+          type: string
+        holders:
+          type: string
+        liquidity:
+          type: string
+        marketCap:
+          type: string
+        price:
+          type: string
+        volume:
+          type: string
+        firstTradeTime:
+          type: string
+        uniqueTraders:
+          type: string
+        txsBuy:
+          type: string
+        txsSell:
+          type: string
+        txs:
+          type: string
+        tagList:
+          type: object
+          additionalProperties: true
+          properties:
+            communityRecognized:
+              type: boolean
+
+    TokenLiquidityPool:
+      type: object
+      properties:
+        pool:
+          type: string
+        protocolName:
+          type: string
+        liquidityUsd:
+          type: string
+        liquidityAmount:
+          type: array
+          items:
+            type: object
+            properties:
+              tokenAmount:
+                type: string
+              tokenSymbol:
+                type: string
+        liquidityProviderFeePercent:
+          type: string
+        poolAddress:
+          type: string
+        poolCreator:
+          type: string
+
+    TokenPriceInfo:
+      type: object
+      properties:
+        chainIndex:
+          type: string
+        tokenContractAddress:
+          type: string
+        time:
+          type: string
+        price:
+          type: string
+        marketCap:
+          type: string
+        priceChange5M:
+          type: string
+        priceChange1H:
+          type: string
+        priceChange4H:
+          type: string
+        priceChange24H:
+          type: string
+        volume5M:
+          type: string
+        volume1H:
+          type: string
+        volume4H:
+          type: string
+        volume24H:
+          type: string
+        txs5M:
+          type: string
+        txs1H:
+          type: string
+        txs4H:
+          type: string
+        txs24H:
+          type: string
+        maxPrice:
+          type: string
+        tradeNum:
+          type: string
+        minPrice:
+          type: string
+        circSupply:
+          type: string
+        liquidity:
+          type: string
+        holders:
+          type: string
+
+    TokenAdvancedInfo:
+      type: object
+      additionalProperties: true
+      properties:
+        chainIndex:
+          type: string
+        tokenContractAddress:
+          type: string
+        totalFee:
+          type: string
+        lpBurnedPercent:
+          type: string
+        isInternal:
+          type: boolean
+        protocolId:
+          type: string
+        progress:
+          type: string
+        tokenTags:
+          type: array
+          items:
+            type: string
+        createTime:
+          type: string
+        creatorAddress:
+          type: string
+        devRugPullTokenCount:
+          type: string
+        devCreateTokenCount:
+          type: string
+        devLaunchedTokenCount:
+          type: string
+        riskControlLevel:
+          type: string
+        top10HoldPercent:
+          type: string
+        devHoldingPercent:
+          type: string
+        bundleHoldingPercent:
+          type: string
+        suspiciousHoldingPercent:
+          type: string
+        sniperHoldingPercent:
+          type: string
+        snipersClearAddressCount:
+          type: string
+        snipersTotal:
+          type: string
+
+    TokenHolder:
+      type: object
+      additionalProperties: true
+      properties:
+        holdAmount:
+          type: string
+        holdPercent:
+          type: string
+        holderWalletAddress:
+          type: string
+        nativeTokenBalance:
+          type: string
+        boughtAmount:
+          type: string
+        avgBuyPrice:
+          type: string
+        totalSellAmount:
+          type: string
+        avgSellPrice:
+          type: string
+        totalPnlUsd:
+          type: string
+        realizedPnlUsd:
+          type: string
+        unrealizedPnlUsd:
+          type: string
+        fundingSource:
+          type: string
+        cursor:
+          type: string

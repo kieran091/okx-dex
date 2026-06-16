@@ -37,7 +37,3 @@ Thumbs.db
 *.swp
 *.swo
 *~
-
-# llm
-llm-full.txt
-llms.md

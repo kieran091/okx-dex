@@ -1,12 +1,12 @@
 # OKX DEX Go SDK
 
-Go SDK for the OKX OnchainOS DEX APIs documented in `llms.md` and `llm-full.txt`.
+Go SDK generated from the local `openapi.yaml` for OKX OnchainOS REST APIs. WebSocket APIs are intentionally excluded.
 
-Implemented API groups:
+Included API groups:
 
-- Wallet API: balance, onchain gateway, transaction history
-- Trade DEX API: supported chains, tokens, liquidity, approve transaction, quote, Solana swap instructions, swap, transaction status
-- Trade Onchain Gateway API: supported chains, gas price, gas limit, simulate, broadcast, orders
+- Wallet API
+- Trade API
+- Market API
 
 ## Install
 
@@ -16,27 +16,24 @@ go get github.com/kieran091/okxdex
 
 ## Authentication
 
-The client signs requests with:
-
-- `OK-ACCESS-KEY`
-- `OK-ACCESS-SIGN`
-- `OK-ACCESS-TIMESTAMP`
-- `OK-ACCESS-PASSPHRASE`
-- `OK-ACCESS-PROJECT` when `ProjectID` is configured
+Use `NewClientWithCredentials` to create an `oapi-codegen` response client with OKX signing enabled:
 
 ```go
-client, err := okxdex.NewClient(okxdex.Credentials{
-	APIKey:     "your-api-key",
-	SecretKey:  "your-secret-key",
-	Passphrase: "your-passphrase",
-	ProjectID:  "your-project-id",
-})
+client, err := okxdex.NewClientWithCredentials(
+	okxdex.ProductionURL,
+	okxdex.Credentials{
+		APIKey:     "your-api-key",
+		SecretKey:  "your-secret-key",
+		Passphrase: "your-passphrase",
+		ProjectID:  "your-project-id",
+	},
+)
 ```
 
-Or from environment variables:
+Or load credentials from environment variables:
 
 ```go
-client, err := okxdex.NewClientFromEnv()
+client, err := okxdex.NewClientWithEnv(okxdex.ProductionURL)
 ```
 
 Environment variables:
@@ -51,39 +48,49 @@ Environment variables:
 ```go
 ctx := context.Background()
 
-quote, err := client.DEX.Quote(ctx, okxdex.QuoteRequest{
+swapMode := okxdex.GetDexQuoteParamsSwapModeExactIn
+quote, err := client.GetDexQuoteWithResponse(ctx, &okxdex.GetDexQuoteParams{
 	ChainIndex:       "1",
 	Amount:           "1000000000000000000",
-	SwapMode:         "exactIn",
 	FromTokenAddress: "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
 	ToTokenAddress:   "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+	SwapMode:         &swapMode,
 })
 if err != nil {
-	// handle *okxdex.APIError or *okxdex.HTTPError
+	// handle transport or request-building error
 }
-fmt.Println(quote.Data.ToTokenAmount)
+if quote.JSON200 == nil || quote.JSON200.Code != "0" {
+	// inspect quote.StatusCode() and quote.Body
+}
+fmt.Println(quote.JSON200.Data)
 ```
 
 ```go
-gasLimit, err := client.Onchain.GasLimit(ctx, okxdex.GasLimitRequest{
+txAmount := "0"
+inputData := "0x..."
+gasLimit, err := client.GetGasLimitWithResponse(ctx, okxdex.GasLimitRequest{
 	ChainIndex:  "1",
 	FromAddress: "0xYourWallet",
 	ToAddress:   "0xRouterOrToken",
-	TxAmount:    "0",
-	ExtJSON: map[string]any{
-		"inputData": "0x...",
+	TXAmount:    &txAmount,
+	ExtJSON: &okxdex.GasLimitRequest_ExtJSON{
+		InputData: &inputData,
 	},
 })
 ```
 
 ```go
-balances, err := client.Wallet.Balance.AllTokenBalances(ctx, okxdex.AllTokenBalancesRequest{
+balances, err := client.GetAllTokenBalancesByAddressWithResponse(ctx, &okxdex.GetAllTokenBalancesByAddressParams{
 	Address: "0xYourWallet",
 	Chains:  "1,56",
 })
 ```
 
-## Notes
+## Regenerate
 
-Some examples in the source documentation have minor inconsistencies. This SDK follows the v6 request URLs from the API parameter sections, for example `POST /api/v6/dex/balance/token-balances-by-address`.
+```bash
+go tool oapi-codegen -config oapi-codegen.yaml openapi.yaml
+go test ./...
+```
 
+`options.go` contains the small handwritten layer for OKX authentication and convenience constructors. `client.gen.go` is generated and should not be edited manually.

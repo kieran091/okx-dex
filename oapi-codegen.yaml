@@ -1,0 +1,17 @@
+package: okxdex
+generate:
+  client: true
+  models: true
+output: client.gen.go
+compatibility:
+  always-prefix-enum-values: true
+output-options:
+  name-normalizer: ToCamelCaseWithInitialisms
+  additional-initialisms:
+    - EVM
+    - OKX
+    - SVM
+    - TX
+    - USD
+  prefer-skip-optional-pointer-on-container-types: true
+  resolve-type-name-collisions: true
