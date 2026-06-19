@@ -677,7 +677,7 @@ paths:
                   - type: object
                     properties:
                       data:
-                        type: array
+                        type: object
                         items:
                           $ref: "#/components/schemas/SolanaSwapInstructions"
 
