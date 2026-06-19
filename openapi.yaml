@@ -678,8 +678,7 @@ paths:
                     properties:
                       data:
                         type: object
-                        items:
-                          $ref: "#/components/schemas/SolanaSwapInstructions"
+                        $ref: "#/components/schemas/SolanaSwapInstructions"
 
   /api/v6/dex/aggregator/swap:
     get:

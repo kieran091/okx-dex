@@ -8948,7 +8948,7 @@ type GetSolanaSwapInstructionsResponse struct {
 	JSON200      *struct {
 		// Code OKX response code. "0" means success.
 		Code string                 `json:"code"`
-		Data map[string]interface{} `json:"data"`
+		Data SolanaSwapInstructions `json:"data"`
 
 		// Msg Response message.
 		Msg string `json:"msg"`
@@ -11415,7 +11415,7 @@ func ParseGetSolanaSwapInstructionsResponse(rsp *http.Response) (*GetSolanaSwapI
 		var dest struct {
 			// Code OKX response code. "0" means success.
 			Code string                 `json:"code"`
-			Data map[string]interface{} `json:"data"`
+			Data SolanaSwapInstructions `json:"data"`
 
 			// Msg Response message.
 			Msg string `json:"msg"`
